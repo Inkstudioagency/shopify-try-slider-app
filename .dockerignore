@@ -1,0 +1,13 @@
+.cache
+build
+node_modules
+# secrets and local data must never end up in the image
+.env
+.env.*
+!.env.example
+prisma/dev.sqlite
+prisma/dev.sqlite-journal
+prisma/sqlite-backup
+# local tooling
+.git
+.shopify

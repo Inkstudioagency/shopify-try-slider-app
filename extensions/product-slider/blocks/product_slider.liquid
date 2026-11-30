@@ -1,0 +1,463 @@
+{% comment %}
+  Product Slider — App Block
+  ---------------------------------------------------------------
+  This file is rendered by Shopify on the storefront.
+
+  Where do the settings come from?
+  1. App dashboard (default): the merchant configures the slider in the
+     app (Apps → Product Slider). When they click Save, the app stores:
+       app.metafields.product_slider.config    (JSON: all design settings)
+       app.metafields.product_slider.products  (list of product references)
+     These "app-data metafields" belong to this app's installation on this
+     shop only, so each store only ever sees its own configuration.
+  2. Theme editor: if "Use settings from the app dashboard" is turned off,
+     or nothing has been saved in the dashboard yet, the block settings
+     below ({% schema %}) are used instead.
+
+  The live preview in the dashboard (app/lib/slider-render.ts) builds the
+  same HTML — keep the two in sync.
+{% endcomment %}
+
+{%- liquid
+  assign s = block.settings
+  assign cfg = app.metafields.product_slider.config.value
+  assign use_app = false
+  if s.use_app_settings and cfg != blank
+    assign use_app = true
+  endif
+
+  if use_app
+    assign heading = cfg.heading
+    assign subheading = cfg.subheading
+    assign products = app.metafields.product_slider.products.value
+    assign products_limit = cfg.productsToShow
+    assign slider_layout = cfg.sliderLayout | default: 'multiple'
+    assign card_style = cfg.cardStyle | default: 'classic'
+    assign card_layout = cfg.cardLayout
+    assign show_image = cfg.showImage
+    assign show_title = cfg.showTitle
+    assign show_price = cfg.showPrice
+    assign show_vendor = cfg.showVendor
+    assign show_atc = cfg.showAddToCart
+    assign show_badges = cfg.showBadges
+    assign show_stock = cfg.showStock
+    assign button_text = cfg.buttonText | default: 'Add to cart'
+    assign button_style = cfg.buttonStyle | default: 'outline'
+    assign image_ratio = cfg.imageRatio
+    assign image_fit = cfg.imageFit
+    assign autoplay = cfg.autoplay
+    assign autoplay_ms = cfg.autoplaySpeed | times: 1000
+    assign loop = cfg.loop
+    assign show_arrows = cfg.showArrows
+    assign arrow_style = cfg.arrowStyle | default: 'header'
+    assign show_dots = cfg.showDots
+    assign pagination_style = cfg.paginationStyle | default: 'dots'
+    assign swipe = cfg.swipe
+    assign scroll_by = cfg.slidesToScroll
+    assign text_align = cfg.textAlign
+    assign per_row_desktop = cfg.perRowDesktop
+    assign per_row_tablet = cfg.perRowTablet
+    assign per_row_mobile = cfg.perRowMobile
+    # 990px-1199px: at least 3, never more than desktop
+    assign per_row_laptop = per_row_tablet | at_least: 3 | at_most: per_row_desktop
+    # "Single slide" layout: one product per view on every screen
+    if slider_layout == 'single'
+      assign per_row_desktop = 1
+      assign per_row_laptop = 1
+      assign per_row_tablet = 1
+      assign per_row_mobile = 1
+    endif
+  else
+    assign heading = s.heading
+    assign subheading = ''
+    assign products = s.products
+    assign products_limit = s.products_count
+    assign slider_layout = 'multiple'
+    assign card_style = 'classic'
+    assign card_layout = 'plain'
+    assign show_image = true
+    assign show_title = true
+    assign show_price = s.show_price
+    assign show_vendor = false
+    assign show_atc = s.show_add_to_cart
+    assign show_badges = false
+    assign show_stock = false
+    assign button_text = 'Add to cart'
+    assign button_style = 'outline'
+    assign image_ratio = s.image_ratio
+    assign image_fit = 'contain'
+    assign autoplay = s.autoplay
+    assign autoplay_ms = 5000
+    assign loop = false
+    assign show_arrows = s.show_arrows
+    assign arrow_style = 'header'
+    assign show_dots = false
+    assign pagination_style = 'dots'
+    assign swipe = true
+    assign scroll_by = 1
+    assign text_align = 'left'
+    # Products per row for each screen size (used by the CSS media queries):
+    #   desktop (1200px+) -> setting, laptop (990-1199px) -> max 3,
+    #   tablet (768-989px) -> max 2, mobile (below 768px) -> mobile setting
+    assign per_row_desktop = s.per_row_desktop
+    assign per_row_mobile = s.per_row_mobile | plus: 0
+    assign per_row_laptop = per_row_desktop | at_most: 3
+    assign per_row_tablet = per_row_desktop | at_most: 2
+  endif
+
+  # Tells the browser how wide each image will be, so it downloads a small
+  # file on phones and a bigger one on desktop.
+  assign img_vw_desktop = 100 | divided_by: per_row_desktop
+  assign img_vw_tablet = 100 | divided_by: per_row_tablet
+  assign img_vw_mobile = 100 | divided_by: per_row_mobile
+  assign img_sizes = '(min-width: 1200px) ' | append: img_vw_desktop | append: 'vw, (min-width: 990px) 33vw, (min-width: 768px) ' | append: img_vw_tablet | append: 'vw, ' | append: img_vw_mobile | append: 'vw'
+
+  # Image aspect ratio (used by CSS)
+  case image_ratio
+    when 'portrait'
+      assign ratio = '3 / 4'
+    when 'landscape'
+      assign ratio = '4 / 3'
+    when 'natural'
+      assign ratio = 'auto'
+    else
+      assign ratio = '1 / 1'
+  endcase
+
+  # Extra CSS classes for the chosen options
+  assign classes = 'ps'
+  if ratio == 'auto'
+    assign classes = classes | append: ' ps--natural'
+  endif
+  if image_fit == 'cover'
+    assign classes = classes | append: ' ps--fit-cover'
+  endif
+  if card_layout == 'bordered' or card_layout == 'elevated'
+    assign classes = classes | append: ' ps--card-' | append: card_layout
+  endif
+  if text_align == 'center'
+    assign classes = classes | append: ' ps--center'
+  endif
+  unless swipe
+    assign classes = classes | append: ' ps--no-swipe'
+  endunless
+  unless show_image
+    assign classes = classes | append: ' ps--no-image'
+  endunless
+  assign classes = classes | append: ' ps--style-' | append: card_style
+  if slider_layout == 'single'
+    assign classes = classes | append: ' ps--single'
+  endif
+  if per_row_mobile == 1
+    assign classes = classes | append: ' ps--mobile-1'
+  endif
+  if button_style == 'filled'
+    assign classes = classes | append: ' ps--btn-filled'
+  endif
+  if use_app and cfg.useThemeColors == false
+    assign classes = classes | append: ' ps--has-card-bg'
+  endif
+  assign arrows_in_header = false
+  assign arrows_on_sides = false
+  if show_arrows
+    if arrow_style == 'sides'
+      assign arrows_on_sides = true
+    else
+      assign arrows_in_header = true
+    endif
+  endif
+-%}
+
+<product-slider
+  class="{{ classes }}"
+  data-autoplay="{{ autoplay }}"
+  data-autoplay-delay="{{ autoplay_ms }}"
+  data-loop="{{ loop }}"
+  data-scroll-by="{{ scroll_by }}"
+  style="
+    --ps-per-row-desktop: {{ per_row_desktop }};
+    --ps-per-row-laptop: {{ per_row_laptop }};
+    --ps-per-row-tablet: {{ per_row_tablet }};
+    --ps-per-row-mobile: {{ per_row_mobile }};
+    --ps-ratio: {{ ratio }};
+    {%- if use_app %}
+      --ps-radius: {{ cfg.borderRadius }}px;
+      --ps-gap-custom: {{ cfg.cardGap }}px;
+      --ps-pad-y: {{ cfg.sectionPadding }}px;
+      --ps-heading-size: {{ cfg.headingSize }}px;
+      --ps-title-size: {{ cfg.titleSize }}px;
+      {%- case cfg.fontFamily -%}
+        {%- when 'sans' %} --ps-font: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        {%- when 'serif' %} --ps-font: Georgia, 'Times New Roman', Times, serif;
+      {%- endcase -%}
+      {%- unless cfg.useThemeColors %}
+        --ps-bg: {{ cfg.backgroundColor }};
+        --ps-card-bg: {{ cfg.cardBgColor | default: cfg.backgroundColor }};
+        --ps-heading-color: {{ cfg.headingColor }};
+        --ps-title-color: {{ cfg.titleColor }};
+        --ps-price-color: {{ cfg.priceColor }};
+        --ps-btn-bg: {{ cfg.buttonBgColor }};
+        --ps-btn-text: {{ cfg.buttonTextColor }};
+      {%- endunless -%}
+    {%- endif %}
+  "
+  {{ block.shopify_attributes }}
+>
+  {%- if heading != blank or subheading != blank or arrows_in_header -%}
+    <div class="ps__header">
+      <div class="ps__titles">
+        {%- if heading != blank -%}
+          <h2 class="ps__heading">{{ heading | escape }}</h2>
+        {%- endif -%}
+        {%- if subheading != blank -%}
+          <p class="ps__subheading">{{ subheading | escape }}</p>
+        {%- endif -%}
+      </div>
+
+      {%- if arrows_in_header -%}
+        <div class="ps__arrows">
+          <button type="button" class="ps__arrow" data-ps-prev aria-label="Previous products">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" class="ps__arrow" data-ps-next aria-label="Next products">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+
+  <div class="ps__viewport">
+  {%- if arrows_on_sides -%}
+    <button type="button" class="ps__arrow ps__arrow--side ps__arrow--prev" data-ps-prev aria-label="Previous products">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  {%- endif -%}
+  <ul class="ps__track" data-ps-track role="list" tabindex="0" aria-label="{{ heading | default: 'Products' | escape }}">
+    {%- if products != blank -%}
+      {%- for product in products limit: products_limit -%}
+        {%- if product == blank -%}{%- continue -%}{%- endif -%}
+        <li class="ps__slide">
+          <div class="ps__card">
+            {%- if show_image -%}
+              <a href="{{ product.url }}" class="ps__image-link" tabindex="-1" aria-hidden="true">
+                <div class="ps__media">
+                  {%- if show_badges -%}
+                    {%- if product.available == false -%}
+                      <span class="ps__badges"><span class="ps__badge ps__badge--soldout">Sold out</span></span>
+                    {%- elsif product.compare_at_price > product.price -%}
+                      {%- assign discount = product.compare_at_price | minus: product.price | times: 100 | divided_by: product.compare_at_price -%}
+                      <span class="ps__badges"><span class="ps__badge">-{{ discount }}%</span></span>
+                    {%- endif -%}
+                  {%- endif -%}
+                  {%- if product.featured_image -%}
+                    {{
+                      product.featured_image
+                      | image_url: width: 800
+                      | image_tag:
+                        loading: 'lazy',
+                        widths: '300, 450, 600, 800',
+                        sizes: img_sizes,
+                        alt: product.featured_image.alt,
+                        class: 'ps__img'
+                    }}
+                  {%- else -%}
+                    {{ 'product-1' | placeholder_svg_tag: 'ps__img ps__img--placeholder' }}
+                  {%- endif -%}
+                </div>
+              </a>
+            {%- endif -%}
+
+            <div class="ps__info">
+              {%- if show_vendor and product.vendor != blank -%}
+                <p class="ps__vendor">{{ product.vendor | escape }}</p>
+              {%- endif -%}
+
+              {%- if show_title -%}
+                <a href="{{ product.url }}" class="ps__title">{{ product.title | escape }}</a>
+              {%- endif -%}
+
+              {%- if show_stock -%}
+                {%- if product.available -%}
+                  <span class="ps__stock">In stock</span>
+                {%- else -%}
+                  <span class="ps__stock ps__stock--out">Out of stock</span>
+                {%- endif -%}
+              {%- endif -%}
+
+              {%- if show_price -%}
+                <div class="ps__price">
+                  {%- if product.compare_at_price > product.price -%}
+                    <span class="ps__price-sale">{{ product.price | money }}</span>
+                    <s class="ps__price-compare">{{ product.compare_at_price | money }}</s>
+                  {%- else -%}
+                    <span>{% if product.price_varies %}From {% endif %}{{ product.price | money }}</span>
+                  {%- endif -%}
+                </div>
+              {%- endif -%}
+
+              {%- if show_atc -%}
+                {%- assign variant = product.selected_or_first_available_variant -%}
+                <form method="post" action="{{ routes.cart_add_url }}" class="ps__form">
+                  <input type="hidden" name="id" value="{{ variant.id }}">
+                  <input type="hidden" name="quantity" value="1">
+                  <button type="submit" class="ps__atc" {% unless product.available %}disabled{% endunless %}>
+                    {%- if product.available -%}{{ button_text | escape }}{%- else -%}Sold out{%- endif -%}
+                  </button>
+                </form>
+              {%- endif -%}
+            </div>
+          </div>
+        </li>
+      {%- endfor -%}
+
+    {%- elsif request.design_mode -%}
+      {%- comment -%}
+        No products picked yet. Show placeholder cards ONLY inside the
+        Theme Editor, so the merchant can see what the slider looks like.
+        Real customers will see nothing.
+      {%- endcomment -%}
+      {%- for i in (1..4) -%}
+        <li class="ps__slide">
+          <div class="ps__card">
+            {%- if show_image -%}
+              <div class="ps__media">
+                {{ 'product-1' | placeholder_svg_tag: 'ps__img ps__img--placeholder' }}
+              </div>
+            {%- endif -%}
+            <div class="ps__info">
+              {%- if show_title -%}<span class="ps__title">Example product {{ i }}</span>{%- endif -%}
+              {%- if show_price -%}<div class="ps__price">{{ 1999 | money }}</div>{%- endif -%}
+              {%- if show_atc -%}<button type="button" class="ps__atc" disabled>{{ button_text | escape }}</button>{%- endif -%}
+            </div>
+          </div>
+        </li>
+      {%- endfor -%}
+    {%- endif -%}
+  </ul>
+  {%- if arrows_on_sides -%}
+    <button type="button" class="ps__arrow ps__arrow--side ps__arrow--next" data-ps-next aria-label="Next products">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  {%- endif -%}
+  </div>
+
+  {%- if show_dots -%}
+    {%- if pagination_style == 'bar' -%}
+      <div class="ps__progress" data-ps-progress hidden><span></span></div>
+    {%- else -%}
+      <div class="ps__dots" data-ps-dots hidden></div>
+    {%- endif -%}
+  {%- endif -%}
+</product-slider>
+
+{% schema %}
+{
+  "name": "Product Slider",
+  "target": "content",
+  "stylesheet": "product-slider.css",
+  "javascript": "product-slider.js",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "use_app_settings",
+      "label": "Use settings from the app dashboard",
+      "info": "Products and design come from Apps → Product Slider. Turn off to use the settings below instead.",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Theme editor settings"
+    },
+    {
+      "type": "paragraph",
+      "content": "Used only when the option above is off, or when nothing has been saved in the app dashboard yet."
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Featured products"
+    },
+    {
+      "type": "product_list",
+      "id": "products",
+      "label": "Products",
+      "limit": 12
+    },
+    {
+      "type": "range",
+      "id": "products_count",
+      "label": "Number of products to show",
+      "min": 1,
+      "max": 12,
+      "step": 1,
+      "default": 8
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "per_row_desktop",
+      "label": "Products per row on desktop",
+      "min": 2,
+      "max": 6,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "type": "select",
+      "id": "per_row_mobile",
+      "label": "Products per row on mobile",
+      "options": [
+        { "value": "1", "label": "1" },
+        { "value": "2", "label": "2" }
+      ],
+      "default": "2"
+    },
+    {
+      "type": "select",
+      "id": "image_ratio",
+      "label": "Image aspect ratio",
+      "options": [
+        { "value": "square", "label": "Square (1:1)" },
+        { "value": "portrait", "label": "Portrait (3:4)" },
+        { "value": "landscape", "label": "Landscape (4:3)" },
+        { "value": "natural", "label": "Original image size" }
+      ],
+      "default": "square"
+    },
+    {
+      "type": "header",
+      "content": "Display"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_price",
+      "label": "Show price",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_add_to_cart",
+      "label": "Show Add to cart button",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_arrows",
+      "label": "Show navigation arrows",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "autoplay",
+      "label": "Autoplay",
+      "info": "Moves to the next product every 5 seconds. Pauses when the shopper hovers or taps.",
+      "default": false
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,41 @@
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+client_id = "11e096cafbbdadaec7f20d2a8d98be48"
+# Replace with your real hosting URL before `shopify app deploy` (dev overrides this automatically).
+application_url = "https://example.com"
+embedded = true
+name = "product-slider-app"
+
+[access_scopes]
+# read_products: the dashboard lists the merchant's products so they can pick them.
+# (Saving settings uses app-data metafields, which need no extra scope.)
+# App Store requirement 3.2: request only the scopes the app needs.
+scopes = "read_products"
+
+[webhooks]
+api_version = "2027-01"
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = [ "app/uninstalled" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/scopes_update"
+  topics = [ "app/scopes_update" ]
+
+  # Mandatory for every App Store app (privacy law compliance).
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/compliance"
+  compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
+
+[network_access]
+# Required from 2026-12-01 for apps with a theme app extension.
+# The slider loads nothing from external servers on the storefront.
+allowed_sources = []
+
+[auth]
+redirect_urls = [ "https://example.com/api/auth" ]
+
+[build]
+include_config_on_deploy = true
+automatically_update_urls_on_dev = true

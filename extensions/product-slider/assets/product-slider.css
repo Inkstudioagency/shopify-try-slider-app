@@ -1,0 +1,682 @@
+/*
+  Product Slider styles
+  - Every class starts with "ps" so it does not clash with the merchant's theme.
+  - Colors and fonts are inherited from the theme unless the merchant sets
+    custom values in the app dashboard. Those arrive as CSS variables
+    (--ps-heading-color, --ps-radius, ...) set on the <product-slider> element.
+    When a variable is not set, the fallback after the comma is used.
+  - Mobile first: the base styles below are for phones. The media queries at
+    the bottom only ADD changes for bigger screens.
+
+  Breakpoints (products per row comes from the Liquid file):
+    below 768px     mobile   -> --ps-per-row-mobile
+    768px - 989px   tablet   -> --ps-per-row-tablet
+    990px - 1199px  laptop   -> --ps-per-row-laptop
+    1200px and up   desktop  -> --ps-per-row-desktop
+*/
+
+.ps {
+  /* On phones a custom gap / padding from the dashboard is capped so cards keep enough room. */
+  --ps-gap: min(var(--ps-gap-custom, 12px), 16px);
+  --ps-per-row: var(--ps-per-row-mobile, 2);
+  display: block;
+  /* Fill the full width the theme gives the section (no fixed max-width). */
+  width: 100%;
+  max-width: 100%;
+  /* Without this, a theme that puts sections inside a grid/flex container
+     lets the slider grow as wide as ALL its cards, causing sideways page scroll. */
+  min-width: 0;
+  margin: 0 auto;
+  padding: min(var(--ps-pad-y, 24px), 40px) 16px;
+  box-sizing: border-box;
+  background: var(--ps-bg, transparent);
+  color: inherit;
+  font-family: var(--ps-font, inherit);
+}
+
+.ps *,
+.ps *::before,
+.ps *::after {
+  box-sizing: border-box;
+}
+
+/* ---------- Header: heading + subheading + arrows ---------- */
+.ps__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ps__titles {
+  flex: 1 1 auto;
+  min-width: 0; /* allow wrapping instead of pushing the arrows out */
+}
+
+.ps__heading {
+  margin: 0;
+  color: var(--ps-heading-color, inherit);
+  font-family: inherit;
+  font-size: min(var(--ps-heading-size, 1.25rem), 1.75rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.ps__subheading {
+  margin: 4px 0 0;
+  color: var(--ps-heading-color, inherit);
+  opacity: 0.75;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.ps__arrows {
+  display: flex;
+  flex-shrink: 0; /* arrows always keep their size */
+  gap: 8px;
+  margin-left: auto;
+}
+
+.ps__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ps-heading-color, inherit);
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.ps__arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* ---------- Track: the scrolling row ---------- */
+.ps__track {
+  display: flex;
+  gap: var(--ps-gap);
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain; /* a swipe at the end does not trigger browser "back" */
+  scrollbar-width: none; /* hide scrollbar (Firefox) */
+  -webkit-overflow-scrolling: touch;
+}
+
+.ps__track::-webkit-scrollbar {
+  display: none; /* hide scrollbar (Chrome, Safari) */
+}
+
+.ps__track:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+/* "Touch swipe" turned off: only arrows / dots / autoplay move the slider. */
+.ps--no-swipe .ps__track {
+  overflow-x: hidden;
+  touch-action: pan-y;
+}
+
+/* Each slide is exactly 1/N of the visible width (minus the gaps). */
+.ps__slide {
+  flex: 0 0 calc((100% - (var(--ps-per-row) - 1) * var(--ps-gap)) / var(--ps-per-row));
+  min-width: 0;
+  margin: 0;
+  scroll-snap-align: start;
+}
+
+/* ---------- Product card ---------- */
+.ps__card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+}
+
+/* Card layout: "Card with border" */
+.ps--card-bordered .ps__card {
+  padding: 10px;
+  border: 1px solid rgba(127, 127, 127, 0.28);
+  border-radius: var(--ps-radius, 8px);
+}
+
+/* Card layout: "Card with shadow" */
+.ps--card-elevated .ps__track {
+  /* room so the shadow is not cut off */
+  margin: -6px -6px 0;
+  padding: 6px 6px 14px;
+  scroll-padding-inline: 6px;
+}
+
+.ps--card-elevated .ps__card {
+  padding: 10px;
+  border-radius: var(--ps-radius, 8px);
+  background: var(--ps-card-bg, #fff);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.ps--card-bordered .ps__media,
+.ps--card-elevated .ps__media {
+  border-radius: calc(var(--ps-radius, 8px) * 0.6);
+}
+
+.ps__image-link {
+  display: block;
+}
+
+/* Every image box has the same shape (set by "Image aspect ratio"). */
+.ps__media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--ps-ratio, 1 / 1);
+  overflow: hidden;
+  border-radius: var(--ps-radius, 8px);
+  background: rgba(127, 127, 127, 0.08);
+}
+
+/* "contain" = show the whole product photo inside the box, never stretched or cut. */
+.ps__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
+/* "Image fit: Fill (crop)" */
+.ps--fit-cover .ps__img {
+  object-fit: cover;
+}
+
+/* "Original image size": let the image keep its own height. */
+.ps--natural .ps__img {
+  height: auto;
+}
+
+.ps__img--placeholder {
+  fill: currentColor;
+  opacity: 0.3;
+}
+
+.ps__info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+  padding-top: 10px;
+}
+
+.ps--no-image .ps__info {
+  padding-top: 0;
+}
+
+.ps__vendor {
+  margin: 0;
+  color: var(--ps-title-color, inherit);
+  opacity: 0.65;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+/* Titles: max 2 lines, then "…". Always 2 lines tall so prices line up. */
+.ps__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-height: calc(2em * 1.35);
+  color: var(--ps-title-color, inherit);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: var(--ps-title-size, 0.9375rem);
+  line-height: 1.35;
+  overflow-wrap: anywhere; /* very long words break instead of spilling out */
+}
+
+a.ps__title:hover {
+  text-decoration: underline;
+}
+
+.ps__price {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+  color: var(--ps-price-color, inherit);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.ps__price-compare {
+  opacity: 0.6;
+  font-size: 0.9em;
+}
+
+/* Text alignment: centered */
+.ps--center .ps__titles,
+.ps--center .ps__info {
+  text-align: center;
+}
+
+.ps--center .ps__price {
+  justify-content: center;
+}
+
+/* Push the button to the bottom of the card, so buttons line up. */
+.ps__form,
+.ps__info > .ps__atc {
+  margin-top: auto;
+}
+
+.ps__form {
+  margin-bottom: 0;
+}
+
+/* Button style "Outline" (default): border + text in the button color */
+.ps__atc {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px; /* comfortable tap size on phones */
+  margin-top: 4px;
+  padding: 8px;
+  border: 1px solid var(--ps-btn-bg, currentColor);
+  border-radius: calc(var(--ps-radius, 8px) * 0.75);
+  background: transparent;
+  color: var(--ps-btn-bg, inherit);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.ps__atc:hover:not(:disabled) {
+  background-image: linear-gradient(rgba(127, 127, 127, 0.16), rgba(127, 127, 127, 0.16));
+}
+
+.ps__atc:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Button style "Filled" */
+.ps--btn-filled .ps__atc {
+  border-color: var(--ps-btn-bg, #111);
+  background: var(--ps-btn-bg, #111);
+  color: var(--ps-btn-text, #fff);
+}
+
+/* Card background (custom colors) */
+.ps--has-card-bg .ps__card {
+  padding: 10px;
+  border-radius: var(--ps-radius, 8px);
+  background: var(--ps-card-bg);
+}
+
+.ps--has-card-bg .ps__media {
+  border-radius: calc(var(--ps-radius, 8px) * 0.6);
+}
+
+/* ---------- Badges & stock labels ---------- */
+.ps__badges {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.ps__badge {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.ps__badge--soldout {
+  background: #1a1a1a;
+}
+
+.ps__stock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e7f6ec;
+  color: #0b7a3e;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.ps__stock::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ps__stock--out {
+  background: #fdeceb;
+  color: #c4320a;
+}
+
+.ps--center .ps__stock {
+  margin: 0 auto;
+}
+
+/* ---------- Card template: Horizontal (image left, text right) ---------- */
+.ps--style-horizontal .ps__card {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.ps--style-horizontal .ps__image-link,
+.ps--style-horizontal .ps__card > .ps__media {
+  flex: 0 0 42%;
+  min-width: 0;
+}
+
+.ps--style-horizontal .ps__info {
+  justify-content: center;
+  padding-top: 0;
+}
+
+.ps--style-horizontal .ps__form {
+  margin-top: 4px;
+}
+
+/* On phones with 2 per row there is no room side by side: stack instead */
+@media (max-width: 767px) {
+  .ps--style-horizontal:not(.ps--mobile-1) .ps__card {
+    flex-direction: column;
+  }
+  .ps--style-horizontal:not(.ps--mobile-1) .ps__info {
+    padding-top: 10px;
+  }
+}
+
+/* ---------- Card template: Overlay (text on the image) ---------- */
+.ps--style-overlay .ps__card {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  border-radius: var(--ps-radius, 8px);
+}
+
+.ps--style-overlay .ps__media {
+  border-radius: 0;
+}
+
+.ps--style-overlay .ps__info {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 48px 14px 14px;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.78));
+  color: #fff;
+  pointer-events: none;
+}
+
+.ps--style-overlay .ps__info a,
+.ps--style-overlay .ps__info button {
+  pointer-events: auto;
+}
+
+.ps--style-overlay .ps__title,
+.ps--style-overlay .ps__price,
+.ps--style-overlay .ps__vendor {
+  min-height: 0;
+  color: #fff;
+}
+
+.ps--style-overlay .ps__atc {
+  border-color: #fff;
+  background: #fff;
+  color: #111;
+}
+
+.ps--style-overlay.ps--btn-filled .ps__atc {
+  border-color: var(--ps-btn-bg, #fff);
+  background: var(--ps-btn-bg, #fff);
+  color: var(--ps-btn-text, #111);
+}
+
+/* ---------- Slider layout: Single slide (one big product per view) ---------- */
+.ps--single .ps__title {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  min-height: 0;
+  font-size: calc(var(--ps-title-size, 1rem) * 1.25);
+}
+
+@media (min-width: 768px) {
+  .ps--single:not(.ps--style-overlay) .ps__card {
+    flex-direction: row;
+    align-items: center;
+    gap: 32px;
+  }
+  .ps--single:not(.ps--style-overlay) .ps__image-link,
+  .ps--single:not(.ps--style-overlay) .ps__card > .ps__media {
+    flex: 0 0 50%;
+    min-width: 0;
+  }
+  .ps--single:not(.ps--style-overlay) .ps__info {
+    gap: 10px;
+    padding: 16px 0;
+  }
+  .ps--single .ps__title {
+    font-size: calc(var(--ps-title-size, 1rem) * 1.6);
+  }
+  .ps--single .ps__price {
+    font-size: 1.125rem;
+  }
+  .ps--single .ps__atc {
+    max-width: 320px;
+  }
+  .ps--single.ps--center .ps__atc {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .ps--single.ps--style-overlay .ps__info {
+    padding: 80px 32px 28px;
+  }
+}
+
+/* ---------- Arrows on the sides of the slider ---------- */
+.ps__viewport {
+  position: relative;
+}
+
+.ps__arrow--side {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  border-color: var(--ps-btn-bg, #111);
+  background: var(--ps-btn-bg, #111);
+  color: var(--ps-btn-text, #fff);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  transform: translateY(-50%);
+}
+
+.ps__arrow--prev {
+  left: 6px;
+}
+
+.ps__arrow--next {
+  right: 6px;
+}
+
+/* At the start / end the side arrow fades out instead of looking disabled */
+.ps__arrow--side:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- Progress bar pagination ---------- */
+.ps__progress {
+  position: relative;
+  height: 3px;
+  margin: 14px auto 0;
+  max-width: 480px;
+  border-radius: 3px;
+  background: rgba(127, 127, 127, 0.22);
+  overflow: hidden;
+}
+
+.ps__progress[hidden] {
+  display: none;
+}
+
+.ps__progress > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 3px;
+  background: var(--ps-heading-color, currentColor);
+  transition: transform 0.2s ease, width 0.2s ease;
+}
+
+/* ---------- Pagination dots (built by product-slider.js) ---------- */
+.ps__dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 8px;
+}
+
+.ps__dots[hidden] {
+  display: none;
+}
+
+.ps__dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px; /* bigger tap area than the visible dot */
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ps-heading-color, inherit);
+  cursor: pointer;
+}
+
+.ps__dot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.25;
+  transition: width 0.2s, opacity 0.2s;
+}
+
+.ps__dot[aria-current="true"]::before {
+  width: 18px;
+  opacity: 0.9;
+}
+
+/* ---------- Responsive breakpoints (mobile first) ---------- */
+
+/* Very small phones (360px and below): a little less space around things */
+@media (max-width: 360px) {
+  .ps {
+    --ps-gap: min(var(--ps-gap-custom, 10px), 12px);
+    padding: min(var(--ps-pad-y, 20px), 32px) 12px;
+  }
+  .ps__arrow {
+    width: 36px;
+    height: 36px;
+  }
+  .ps__arrows {
+    gap: 6px;
+  }
+}
+
+/* Tablet: 768px and wider */
+@media (min-width: 768px) {
+  .ps {
+    --ps-per-row: var(--ps-per-row-tablet, 2);
+    --ps-gap: var(--ps-gap-custom, 20px);
+    padding: var(--ps-pad-y, 32px) 24px;
+  }
+  .ps__heading {
+    font-size: min(var(--ps-heading-size, 1.5rem), 2.25rem);
+  }
+  .ps__subheading {
+    font-size: 1rem;
+  }
+  .ps__title {
+    font-size: var(--ps-title-size, 1rem);
+  }
+  .ps__price {
+    font-size: 1rem;
+  }
+  .ps__atc {
+    padding: 10px 12px;
+    font-size: 1rem;
+  }
+}
+
+/* Laptop / large tablet: 990px and wider */
+@media (min-width: 990px) {
+  .ps {
+    --ps-per-row: var(--ps-per-row-laptop, 3);
+    --ps-gap: var(--ps-gap-custom, 24px);
+  }
+}
+
+/* Desktop: 1200px and wider */
+@media (min-width: 1200px) {
+  .ps {
+    --ps-per-row: var(--ps-per-row-desktop, 4);
+  }
+  .ps__heading {
+    font-size: var(--ps-heading-size, 1.75rem);
+  }
+}
+
+/* Respect users who prefer less motion */
+@media (prefers-reduced-motion: reduce) {
+  .ps__track {
+    scroll-behavior: auto;
+  }
+}
